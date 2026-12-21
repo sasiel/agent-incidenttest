@@ -1,11 +1,16 @@
 {
   "name": "agent-incidenttest",
-  "owner": { "name": "Sasiel Saadon" },
+  "owner": {
+    "name": "Sasiel Saadon"
+  },
   "plugins": [
     {
       "name": "incidenttest",
       "source": "./",
       "description": "Check your Claude Code permission settings against the exact commands from real incidents where a coding agent destroyed data."
     }
-  ]
+  ],
+  "metadata": {
+    "description": "Check your Claude Code permission settings against the exact commands from real incidents where a coding agent destroyed data."
+  }
 }

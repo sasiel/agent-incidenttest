@@ -10,5 +10,11 @@
   "homepage": "https://github.com/sasiel/agent-incidenttest",
   "repository": "https://github.com/sasiel/agent-incidenttest",
   "license": "Apache-2.0",
-  "keywords": ["permissions", "settings", "incidents", "safety-check"]
+  "keywords": [
+    "permissions",
+    "settings",
+    "incidents",
+    "safety-check"
+  ],
+  "icon": "./assets/icon.png"
 }
