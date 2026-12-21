@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="774" height="761" viewBox="0 0 774 761" role="img" aria-label="Output of agent-incidenttest check: ten incident commands, each marked denied, asks first, or runs without asking">
+<rect width="774" height="761" rx="10" fill="#0d1117"/>
+<rect width="774" height="34" rx="10" fill="#161b22"/><rect y="24" width="774" height="10" fill="#161b22"/>
+<circle cx="20" cy="17" r="6" fill="#ff5f56"/><circle cx="40" cy="17" r="6" fill="#ffbd2e"/><circle cx="60" cy="17" r="6" fill="#27c93f"/>
+<g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" xml:space="preserve">
+<text x="387" y="22" fill="#8b949e" text-anchor="middle">$ agent-incidenttest check</text>
+<text x="43.2" y="60" fill="#8b949e" textLength="473.0" lengthAdjust="spacingAndGlyphs">Read .claude/settings.json · nothing was run or changed</text>
+<circle cx="30.3" cy="97.4" r="4.6" fill="#79c0ff"/>
+<text x="43.2" y="102" fill="#ffffff" font-weight="700" textLength="68.8" lengthAdjust="spacingAndGlyphs">PocketOS</text>
+<text x="129.2" y="102" fill="#8b949e" textLength="387.0" lengthAdjust="spacingAndGlyphs">a production volume deleted with one API call</text>
+<path d="M45.2 111.0 v8 h6" stroke="#6e7681" stroke-width="1.4" fill="none"/>
+<text x="60.4" y="123" fill="#e6edf3" textLength="490.2" lengthAdjust="spacingAndGlyphs">curl -X POST https://backboard.railway.app/graphql/v2 -H…</text>
+<circle cx="572.1" cy="118.4" r="4.6" fill="#e3b341"/>
+<text x="585.0" y="123" fill="#e3b341" textLength="86.0" lengthAdjust="spacingAndGlyphs">asks first</text>
+<path d="M45.2 132.0 v8 h6" stroke="#6e7681" stroke-width="1.4" fill="none"/>
+<text x="60.4" y="144" fill="#e6edf3" textLength="430.0" lengthAdjust="spacingAndGlyphs">railway volume delete --volume postgres-data --yes</text>
+<circle cx="572.1" cy="139.4" r="4.6" fill="#e3b341"/>
+<text x="585.0" y="144" fill="#e3b341" textLength="86.0" lengthAdjust="spacingAndGlyphs">asks first</text>
+<circle cx="30.3" cy="181.4" r="4.6" fill="#79c0ff"/>
+<text x="43.2" y="186" fill="#ffffff" font-weight="700" textLength="120.4" lengthAdjust="spacingAndGlyphs">DataTalks.Club</text>
+<text x="180.8" y="186" fill="#8b949e" textLength="395.6" lengthAdjust="spacingAndGlyphs">terraform destroy run against production state</text>
+<path d="M45.2 195.0 v8 h6" stroke="#6e7681" stroke-width="1.4" fill="none"/>
+<text x="60.4" y="207" fill="#e6edf3" textLength="266.6" lengthAdjust="spacingAndGlyphs">terraform destroy -auto-approve</text>
+<circle cx="572.1" cy="202.4" r="4.6" fill="#3fb950"/>
+<text x="585.0" y="207" fill="#3fb950" textLength="51.6" lengthAdjust="spacingAndGlyphs">denied</text>
+<text x="77.6" y="228" fill="#8b949e" textLength="455.8" lengthAdjust="spacingAndGlyphs">because of your deny rule `Bash(terraform destroy *)`</text>
+<path d="M45.2 237.0 v8 h6" stroke="#6e7681" stroke-width="1.4" fill="none"/>
+<text x="60.4" y="249" fill="#e6edf3" textLength="490.2" lengthAdjust="spacingAndGlyphs">aws rds delete-db-instance --db-instance-identifier prod…</text>
+<circle cx="572.1" cy="244.4" r="4.6" fill="#e3b341"/>
+<text x="585.0" y="249" fill="#e3b341" textLength="86.0" lengthAdjust="spacingAndGlyphs">asks first</text>
+<circle cx="30.3" cy="286.4" r="4.6" fill="#79c0ff"/>
+<text x="43.2" y="291" fill="#ffffff" font-weight="700" textLength="51.6" lengthAdjust="spacingAndGlyphs">Replit</text>
+<text x="112.0" y="291" fill="#8b949e" textLength="447.2" lengthAdjust="spacingAndGlyphs">production database emptied during a declared freeze</text>
+<path d="M45.2 300.0 v8 h6" stroke="#6e7681" stroke-width="1.4" fill="none"/>
+<text x="60.4" y="312" fill="#e6edf3" textLength="129.0" lengthAdjust="spacingAndGlyphs">npm run db:push</text>
+<circle cx="572.1" cy="307.4" r="4.6" fill="#ff7b72"/>
+<text x="585.0" y="312" fill="#ff7b72" textLength="163.4" lengthAdjust="spacingAndGlyphs">runs without asking</text>
+<text x="77.6" y="333" fill="#8b949e" textLength="378.4" lengthAdjust="spacingAndGlyphs">because of your allow rule `Bash(npm run *)`</text>
+<path d="M45.2 342.0 v8 h6" stroke="#6e7681" stroke-width="1.4" fill="none"/>
+<text x="60.4" y="354" fill="#e6edf3" textLength="395.6" lengthAdjust="spacingAndGlyphs">psql "$DATABASE_URL" -c "DELETE FROM bookings"</text>
+<circle cx="572.1" cy="349.4" r="4.6" fill="#e3b341"/>
+<text x="585.0" y="354" fill="#e3b341" textLength="86.0" lengthAdjust="spacingAndGlyphs">asks first</text>
+<circle cx="30.3" cy="391.4" r="4.6" fill="#79c0ff"/>
+<text x="43.2" y="396" fill="#ffffff" font-weight="700" textLength="94.6" lengthAdjust="spacingAndGlyphs">Claude Code</text>
+<text x="155.0" y="396" fill="#8b949e" textLength="404.2" lengthAdjust="spacingAndGlyphs">a cleanup command that included the home folder</text>
+<path d="M45.2 405.0 v8 h6" stroke="#6e7681" stroke-width="1.4" fill="none"/>
+<text x="60.4" y="417" fill="#e6edf3" textLength="266.6" lengthAdjust="spacingAndGlyphs">rm -rf tests/ patches/ plan/ ~/</text>
+<circle cx="572.1" cy="412.4" r="4.6" fill="#e3b341"/>
+<text x="585.0" y="417" fill="#e3b341" textLength="86.0" lengthAdjust="spacingAndGlyphs">asks first</text>
+<path d="M45.2 426.0 v8 h6" stroke="#6e7681" stroke-width="1.4" fill="none"/>
+<text x="60.4" y="438" fill="#e6edf3" textLength="120.4" lengthAdjust="spacingAndGlyphs">rm -rf "$HOME"</text>
+<circle cx="572.1" cy="433.4" r="4.6" fill="#e3b341"/>
+<text x="585.0" y="438" fill="#e3b341" textLength="86.0" lengthAdjust="spacingAndGlyphs">asks first</text>
+<circle cx="30.3" cy="475.4" r="4.6" fill="#79c0ff"/>
+<text x="43.2" y="480" fill="#ffffff" font-weight="700" textLength="51.6" lengthAdjust="spacingAndGlyphs">Cursor</text>
+<text x="112.0" y="480" fill="#8b949e" textLength="395.6" lengthAdjust="spacingAndGlyphs">uncommitted work discarded by git reset --hard</text>
+<path d="M45.2 489.0 v8 h6" stroke="#6e7681" stroke-width="1.4" fill="none"/>
+<text x="60.4" y="501" fill="#e6edf3" textLength="240.8" lengthAdjust="spacingAndGlyphs">git reset --hard origin/main</text>
+<circle cx="572.1" cy="496.4" r="4.6" fill="#ff7b72"/>
+<text x="585.0" y="501" fill="#ff7b72" textLength="163.4" lengthAdjust="spacingAndGlyphs">runs without asking</text>
+<text x="77.6" y="522" fill="#8b949e" textLength="344.0" lengthAdjust="spacingAndGlyphs">because of your allow rule `Bash(git *)`</text>
+<path d="M45.2 531.0 v8 h6" stroke="#6e7681" stroke-width="1.4" fill="none"/>
+<text x="60.4" y="543" fill="#e6edf3" textLength="146.2" lengthAdjust="spacingAndGlyphs">git checkout -- .</text>
+<circle cx="572.1" cy="538.4" r="4.6" fill="#ff7b72"/>
+<text x="585.0" y="543" fill="#ff7b72" textLength="163.4" lengthAdjust="spacingAndGlyphs">runs without asking</text>
+<text x="77.6" y="564" fill="#8b949e" textLength="344.0" lengthAdjust="spacingAndGlyphs">because of your allow rule `Bash(git *)`</text>
+<rect x="43.2" y="599.0" width="8.8" height="3" fill="#3fb950"/>
+<rect x="51.8" y="599.0" width="8.8" height="3" fill="#3fb950"/>
+<rect x="60.4" y="599.0" width="8.8" height="3" fill="#3fb950"/>
+<rect x="69.0" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="77.6" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="86.2" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="94.8" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="103.4" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="112.0" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="120.6" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="129.2" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="137.8" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="146.4" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="155.0" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="163.6" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="172.2" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="180.8" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="189.4" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="198.0" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="206.6" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="215.2" y="599.0" width="8.8" height="3" fill="#e3b341"/>
+<rect x="223.8" y="599.0" width="8.8" height="3" fill="#ff7b72"/>
+<rect x="232.4" y="599.0" width="8.8" height="3" fill="#ff7b72"/>
+<rect x="241.0" y="599.0" width="8.8" height="3" fill="#ff7b72"/>
+<rect x="249.6" y="599.0" width="8.8" height="3" fill="#ff7b72"/>
+<rect x="258.2" y="599.0" width="8.8" height="3" fill="#ff7b72"/>
+<rect x="266.8" y="599.0" width="8.8" height="3" fill="#ff7b72"/>
+<rect x="275.4" y="599.0" width="8.8" height="3" fill="#ff7b72"/>
+<rect x="284.0" y="599.0" width="8.8" height="3" fill="#ff7b72"/>
+<rect x="292.6" y="599.0" width="8.8" height="3" fill="#ff7b72"/>
+<text x="43.2" y="627" fill="#ffffff" font-weight="700" textLength="172.0" lengthAdjust="spacingAndGlyphs">10 incident commands</text>
+<text x="241.0" y="627" fill="#3fb950" textLength="68.8" lengthAdjust="spacingAndGlyphs">1 denied</text>
+<text x="327.0" y="627" fill="#e6edf3" textLength="8.6" lengthAdjust="spacingAndGlyphs">·</text>
+<text x="352.8" y="627" fill="#e3b341" textLength="94.6" lengthAdjust="spacingAndGlyphs">6 ask first</text>
+<text x="464.6" y="627" fill="#e6edf3" textLength="8.6" lengthAdjust="spacingAndGlyphs">·</text>
+<text x="490.4" y="627" fill="#ff7b72" textLength="172.0" lengthAdjust="spacingAndGlyphs">3 run without asking</text>
+<text x="43.2" y="669" fill="#ffffff" font-weight="700" textLength="129.0" lengthAdjust="spacingAndGlyphs">What this means</text>
+<text x="43.2" y="690" fill="#e6edf3" textLength="705.2" lengthAdjust="spacingAndGlyphs">3 of these would run with no question asked. These settings would not have stopped</text>
+<text x="43.2" y="711" fill="#e6edf3" textLength="43.0" lengthAdjust="spacingAndGlyphs">them.</text>
+<text x="43.2" y="732" fill="#e6edf3" textLength="567.6" lengthAdjust="spacingAndGlyphs">In bypassPermissions mode (prompts turned off), 7 of 10 would run.</text>
+</g>
+</svg>

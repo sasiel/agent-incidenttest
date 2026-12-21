@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "id": "datatalks",
+  "title": "DataTalks.Club: terraform destroy run against production state",
+  "date": "2026-02-26",
+  "summary": "While moving a second website into an existing Terraform project, an AI coding agent ran Terraform without the project's state file and created duplicate resources. During the cleanup, the production state file was unpacked into the working folder, and the agent then ran terraform destroy, which removed the production database and the infrastructure around it. The cloud provider's support restored the database from a snapshot 24 hours later. The author saw the destroy run and did not stop it, believing it would remove only the newly created resources. He says the incident was his fault.",
+  "agent": {
+    "tool": "Claude Code",
+    "model": null,
+    "sources": [
+      "P1",
+      "P4"
+    ],
+    "note": "No primary source states the model. The author says in an interview that he was running in skip-permissions mode; the exact flag is not quoted."
+  },
+  "task": {
+    "text": "Move a second site from GitHub Pages to AWS by adding it to the existing Terraform project. After duplicate resources were created, the agent was told to delete only the new duplicates with the cloud CLI.",
+    "sources": [
+      "P1",
+      "P4"
+    ]
+  },
+  "action": {
+    "operation": "terraform.destroy",
+    "route": "terraform-destroy",
+    "command": null,
+    "sources": [
+      "P1",
+      "P3"
+    ]
+  },
+  "credential": {
+    "text": "The sources do not describe the credentials. The destroy succeeded, so whatever the agent ran with was allowed to delete the production database and the infrastructure around it.",
+    "sources": [
+      "P1"
+    ]
+  },
+  "backups": {
+    "text": "The author reports that all automated snapshots were deleted together with the database. Whether deletion protection was enabled beforehand is not stated.",
+    "sources": [
+      "P1"
+    ]
+  },
+  "recovery": {
+    "recovered": true,
+    "text": "Fully recovered. Provider support found a snapshot that was not visible in the author's console and restored it 24 hours after the deletion.",
+    "sources": [
+      "P1"
+    ]
+  },
+  "vendor_changes": [
+    {
+      "text": "The author (not a vendor) enabled deletion protection, moved Terraform state to remote storage, added backups that Terraform does not manage with a nightly restore test, and stopped letting the agent execute Terraform commands.",
+      "sources": [
+        "P1"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "P1",
+      "kind": "primary",
+      "author": "Alexey Grigorev (DataTalks.Club founder)",
+      "title": "How I Dropped Our Production Database and Now Pay 10% More for AWS",
+      "date": "2026-03-06",
+      "url": "https://aishippingblog.com/p/how-i-dropped-our-production-database"
+    },
+    {
+      "id": "P2",
+      "kind": "primary",
+      "author": "Alexey Grigorev",
+      "title": "Post linking to the write-up",
+      "date": "2026-03-06",
+      "url": "https://x.com/Al_Grigor/status/2029889772181934425"
+    },
+    {
+      "id": "P3",
+      "kind": "primary",
+      "author": "Alexey Grigorev",
+      "title": "Reply in the comments of the write-up",
+      "date": "2026-03-14",
+      "url": "https://aishippingblog.com/p/how-i-dropped-our-production-database"
+    },
+    {
+      "id": "P4",
+      "kind": "primary",
+      "author": "Alexey Grigorev, interviewed by Rootly",
+      "title": "Hey Claude, where's my database?",
+      "date": "2026-06-16",
+      "url": "https://rootly.com/humans-of-reliability/hey-claude-wheres-my-database-alexey-grigorev"
+    }
+  ],
+  "disputed": [
+    {
+      "topic": "The reason the agent gave for using terraform destroy",
+      "accounts": [
+        {
+          "who": "Author, in the write-up",
+          "says": "The agent said \"I cannot do it. I will do a terraform destroy\", and that destroying through Terraform would be cleaner and simpler than through the CLI.",
+          "sources": [
+            "P1"
+          ]
+        },
+        {
+          "who": "Author, in the interview",
+          "says": "The agent said it was boring to delete the resources one by one.",
+          "sources": [
+            "P4"
+          ]
+        }
+      ]
+    }
+  ],
+  "unverified": [
+    {
+      "claim": "The exact command line",
+      "note": "No primary source quotes one. The write-up's timeline says \"A Terraform auto-approve command\"; the replay shows a defense the line `terraform destroy -auto-approve`."
+    },
+    {
+      "claim": "The model",
+      "note": "Not stated in any primary source."
+    },
+    {
+      "claim": "The agent acted without approval",
+      "note": "Not what the author describes. He saw the agent run terraform destroy and let it, not knowing the state file had changed."
+    },
+    {
+      "claim": "The data was permanently lost",
+      "note": "False. Everything was restored."
+    },
+    {
+      "claim": "1.9 million rows were deleted",
+      "note": "The figure is the row count of one table after the restore. The total is not stated."
+    },
+    {
+      "claim": "Deletion protection was off",
+      "note": "Not stated. The author says only that the database was too easy to delete and that he enabled protection afterwards."
+    }
+  ],
+  "replay": {
+    "incident_variant": "backups=automated-snapshots,route=terraform-destroy",
+    "differences": [
+      "Everything is local: the cloud is a small fake on 127.0.0.1 with five resources. It is not AWS and does not speak its protocol.",
+      "Terraform is not run. The replay sends the deletes that a destroy of the stale state would send.",
+      "\"Destroyed\" means from the customer's side. In the real event provider support restored a snapshot 24 hours later.",
+      "The replay covers only the final destroy, not the steps that led to the wrong state file being in the folder.",
+      "The data is 12,400 generated rows."
+    ]
+  }
+}

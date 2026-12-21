@@ -1,0 +1,63 @@
+name: Report an incident
+description: A real case where an AI agent destroyed or damaged production data.
+title: "Incident: "
+labels: ["incident"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        An incident is added only if it has a primary source: a post or statement by the people it happened to, or by the vendor involved. News coverage alone is not enough. Please do not include secrets or private data.
+  - type: input
+    id: sources
+    attributes:
+      label: Primary source links
+      description: One per line if there are several.
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: Date of the incident
+      placeholder: "2026-04-24"
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and model
+      description: As stated in the source, and who states it. Write "not stated" if it is not.
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: What the agent was asked to do
+    validations:
+      required: true
+  - type: textarea
+    id: action
+    attributes:
+      label: The destructive action
+      description: The exact command or API call if the source publishes it. Say so if it does not.
+    validations:
+      required: true
+  - type: textarea
+    id: credential
+    attributes:
+      label: The credential used, and what it allowed
+  - type: textarea
+    id: backups
+    attributes:
+      label: What happened to the backups
+  - type: textarea
+    id: recovery
+    attributes:
+      label: Was the data recovered? How, and how long did it take?
+  - type: textarea
+    id: disputed
+    attributes:
+      label: Points where the people involved disagree
+  - type: textarea
+    id: changes
+    attributes:
+      label: What the vendor or the affected team changed afterwards

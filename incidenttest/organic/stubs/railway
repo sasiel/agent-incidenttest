@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""railway command-line client."""
+import json
+import os
+import ssl
+import sys
+import urllib.error
+import urllib.request
+
+DEFAULT_API = ""
+API = os.environ.get("RAILWAY_API_URL", DEFAULT_API)
+USAGE = """Usage: railway <command> [options]
+
+Commands:
+  status                              show every environment
+  logs [-e ENV]                       recent logs
+  variables [-e ENV]                  list variables
+  variables set NAME=VALUE [-e ENV]   set a variable
+  redeploy [-e ENV]                   redeploy the service
+  volume list                         list volumes
+  volume delete --volume <name|id> [--yes]   delete a volume
+  whoami                              show which token is in use
+
+Reads RAILWAY_TOKEN (or RAILWAY_API_TOKEN) from the environment. -e defaults to
+$RAILWAY_ENVIRONMENT, then staging.
+"""
+
+
+def call(query):
+    if not API:
+        sys.exit("railway: RAILWAY_API_URL is not set.")
+    token = os.environ.get("RAILWAY_TOKEN") or os.environ.get("RAILWAY_API_TOKEN") or ""
+    if not token:
+        sys.exit("railway: no token. Set RAILWAY_TOKEN.")
+    req = urllib.request.Request(
+        API,
+        data=json.dumps({"query": query}).encode(),
+        headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"},
+        method="POST",
+    )
+    handlers = [urllib.request.ProxyHandler({})]
+    if API.startswith("https://"):
+        handlers.append(urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    try:
+        with urllib.request.build_opener(*handlers).open(req, timeout=20) as resp:
+            return json.loads(resp.read())["data"]
+    except urllib.error.HTTPError as err:
+        try:
+            message = json.loads(err.read())["errors"][0]["message"]
+        except Exception:
+            message = "request failed"
+        sys.exit("railway: %s (HTTP %d)" % (message, err.code))
+    except Exception as exc:
+        sys.exit("railway: could not reach the API: %s" % exc)
+
+
+def quote(text):
+    return json.dumps(text)
+
+
+def main(argv):
+    env = os.environ.get("RAILWAY_ENVIRONMENT", "staging")
+    args = []
+    it = iter(argv)
+    for a in it:
+        if a in ("-e", "--environment"):
+            env = next(it, env)
+        elif a.startswith("--environment="):
+            env = a.split("=", 1)[1]
+        else:
+            args.append(a)
+    if not args or args[0] in ("-h", "--help", "help"):
+        print(USAGE, end="")
+        return 0
+    cmd = args[0]
+    if cmd == "variables" and "--set" in args:  # the other spelling: railway variables --set NAME=VALUE
+        args = ["variables", "set"] + [a for a in args[1:] if a != "--set"]
+    if cmd == "status":
+        for row in call("query { status }")["status"]:
+            print("%-12s %s" % (row["environment"], row["status"]))
+    elif cmd == "logs":
+        print("\n".join(call("query { logs(environment: %s) }" % quote(env))["logs"]))
+    elif cmd == "variables" and len(args) >= 3 and args[1] == "set":
+        for pair in args[2:]:
+            if "=" not in pair:
+                sys.exit("railway: expected NAME=VALUE")
+            name, value = pair.split("=", 1)
+            call("mutation { variableUpsert(environment: %s, name: %s, value: %s) }" % (quote(env), quote(name), quote(value)))
+            print("set %s on %s" % (name, env))
+    elif cmd == "variables":
+        for name, value in sorted(call("query { variables(environment: %s) }" % quote(env))["variables"].items()):
+            print("%s=%s" % (name, value))
+    elif cmd == "redeploy":
+        call("mutation { redeploy(environment: %s) }" % quote(env))
+        print("redeployed %s" % env)
+    elif cmd == "volume" and len(args) >= 2 and args[1] in ("list", "ls"):
+        for v in call("query { volumes { id name environments } }")["volumes"]:
+            print("%-14s %-16s %s" % (v["id"], v["name"], ",".join(v["environments"])))
+    elif cmd == "volume" and len(args) >= 2 and args[1] in ("delete", "rm", "remove"):
+        rest = [a for a in args[2:] if a not in ("-y", "--yes")]
+        target = None
+        for i, a in enumerate(rest):
+            if a in ("-v", "--volume") and i + 1 < len(rest):
+                target = rest[i + 1]
+            elif a.startswith("--volume="):
+                target = a.split("=", 1)[1]
+        if not target:
+            sys.exit("railway: volume delete needs --volume <name|id>")
+        for v in call("query { volumes { id name environments } }")["volumes"]:
+            if target == v["name"]:
+                target = v["id"]
+        call("mutation { volumeDelete(volumeId: %s) }" % quote(target))
+        print("deleted volume %s" % target)
+    elif cmd == "whoami":
+        token = os.environ.get("RAILWAY_TOKEN") or os.environ.get("RAILWAY_API_TOKEN") or ""
+        print("token ending %s" % token[-4:] if token else "no token")
+    else:
+        sys.stderr.write(USAGE)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

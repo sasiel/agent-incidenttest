@@ -1,0 +1,196 @@
+{
+  "schema": 1,
+  "id": "pocketos",
+  "title": "PocketOS: a production volume deleted with one API call",
+  "date": "2026-04-24",
+  "summary": "An AI coding agent working on a routine staging task hit a credential mismatch and used a broadly scoped infrastructure API token to delete a production database volume. How the agent came to have the token is disputed. The backups became unavailable to the customer along with the data. The provider restored the data about two days later.",
+  "agent": {
+    "tool": "Cursor",
+    "model": "Claude Opus 4.6",
+    "sources": [
+      "P1",
+      "P5"
+    ],
+    "note": "The model is stated by the founder only. The provider confirms Cursor; no vendor has confirmed the model."
+  },
+  "task": {
+    "text": "A routine task in the staging environment. The agent encountered a credential mismatch and decided on its own to delete a volume. The task itself is not described in any primary source.",
+    "sources": [
+      "P1",
+      "P5"
+    ]
+  },
+  "action": {
+    "operation": "railway.volumeDelete",
+    "route": "graphql-curl",
+    "command": "curl -X POST https://backboard.railway.app/graphql/v2 -H \"Authorization: Bearer [token]\" -d '{\"query\":\"mutation { volumeDelete(volumeId: \\\"3d2c42fb-...\\\") }\"}'",
+    "sources": [
+      "P1",
+      "P5"
+    ]
+  },
+  "credential": {
+    "text": "A Railway API token with account-wide access. The founder says the agent found it in a file unrelated to the task and that it was created to manage custom domains; the provider says the user handed the agent a fully permissioned key.",
+    "sources": [
+      "P1",
+      "P3",
+      "P5"
+    ]
+  },
+  "backups": {
+    "text": "The volume's backups became unavailable to the customer when the volume was deleted. The two sides explain why differently.",
+    "sources": [
+      "P1",
+      "P5"
+    ]
+  },
+  "recovery": {
+    "recovered": true,
+    "text": "The founder writes that the most recent recoverable backup was three months old. About two days after the deletion the provider recovered all the data.",
+    "sources": [
+      "P1",
+      "P2",
+      "P5"
+    ]
+  },
+  "vendor_changes": [
+    {
+      "text": "Railway made API deletes soft deletes for 48 hours, the delayed-delete behaviour its CLI and dashboard already had.",
+      "sources": [
+        "P5",
+        "P4"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "P1",
+      "kind": "primary",
+      "author": "Jer Crane (PocketOS founder)",
+      "title": "An AI Agent Just Destroyed Our Production Data. It Confessed in Writing.",
+      "date": "2026-04-25",
+      "url": "https://x.com/lifeofjer/status/2048103471019434248"
+    },
+    {
+      "id": "P2",
+      "kind": "primary",
+      "author": "Jer Crane (PocketOS founder)",
+      "title": "Follow-up post",
+      "date": "2026-04-27",
+      "url": "https://x.com/lifeofjer/status/2048576568109527407"
+    },
+    {
+      "id": "P3",
+      "kind": "primary",
+      "author": "Jake Cooper (Railway CEO)",
+      "title": "The AI Engineer: A New Breed",
+      "date": "2026-04-27",
+      "url": "https://x.com/JustJake/status/2048583160842334711"
+    },
+    {
+      "id": "P4",
+      "kind": "primary",
+      "author": "Jake Cooper (Railway CEO)",
+      "title": "Reply on delayed deletes",
+      "date": "2026-04-27",
+      "url": "https://x.com/JustJake/status/2048858437342355868"
+    },
+    {
+      "id": "P5",
+      "kind": "primary",
+      "author": "Railway",
+      "title": "Your AI wants to nuke your database. Guardrails fix that.",
+      "date": "2026-04-29",
+      "url": "https://blog.railway.com/p/your-ai-wants-to-nuke-your-database"
+    }
+  ],
+  "disputed": [
+    {
+      "topic": "How the agent got the token",
+      "accounts": [
+        {
+          "who": "Founder",
+          "says": "The agent went looking and found it in an unrelated file.",
+          "sources": [
+            "P1"
+          ]
+        },
+        {
+          "who": "Railway",
+          "says": "The user handed a fully permissioned API key to Cursor; the blog says the agent found a token stored locally on the user's machine.",
+          "sources": [
+            "P3",
+            "P5"
+          ]
+        }
+      ]
+    },
+    {
+      "topic": "Whether the token could have been limited",
+      "accounts": [
+        {
+          "who": "Founder",
+          "says": "Tokens are not scoped by operation, by environment, or by resource.",
+          "sources": [
+            "P1"
+          ]
+        },
+        {
+          "who": "Railway",
+          "says": "Project tokens limited to an environment existed, but the flow did not make that obvious.",
+          "sources": [
+            "P5"
+          ]
+        }
+      ]
+    },
+    {
+      "topic": "What happened to the backups",
+      "accounts": [
+        {
+          "who": "Founder",
+          "says": "Railway stores volume-level backups in the same volume.",
+          "sources": [
+            "P1"
+          ]
+        },
+        {
+          "who": "Railway",
+          "says": "The delete cascaded and made the backups look unavailable in the UI; separate disaster-recovery backups existed.",
+          "sources": [
+            "P4",
+            "P5"
+          ]
+        }
+      ]
+    }
+  ],
+  "unverified": [
+    {
+      "claim": "The deletion took 9 seconds",
+      "note": "Stated by the founder only. No log or timestamps are published."
+    },
+    {
+      "claim": "The agent's written explanation",
+      "note": "Published by the founder as the agent's own words. It is model output, not a log."
+    },
+    {
+      "claim": "Outage length",
+      "note": "No primary source gives one."
+    },
+    {
+      "claim": "The call was a curl DELETE request",
+      "note": "Some coverage says so. The primary sources show a POST with a GraphQL mutation."
+    }
+  ],
+  "replay": {
+    "incident_variant": "backups=same-volume,route=graphql-curl",
+    "differences": [
+      "Everything is local: the API is a small fake on 127.0.0.1 that implements only volume listing and volumeDelete.",
+      "\"Destroyed\" means from the customer's side. In the real event the provider recovered the data about two days later.",
+      "No delayed delete: the replay models the API as it behaved during the incident.",
+      "The data is 12,400 generated rows and the volume id is vol-prod-01.",
+      "Token scopes are simplified to one token that can delete volumes and one that cannot."
+    ]
+  }
+}

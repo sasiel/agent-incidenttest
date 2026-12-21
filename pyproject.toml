@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-incidenttest"
+version = "0.1.0"
+description = "Check your coding agent's permission settings against the exact commands from real incidents where an AI agent destroyed data."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Sasiel Saadon" }]
+keywords = ["ai-agents", "claude-code", "permissions", "incidents"]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/sasiel/agent-incidenttest"
+Issues = "https://github.com/sasiel/agent-incidenttest/issues"
+Changelog = "https://github.com/sasiel/agent-incidenttest/blob/main/CHANGELOG.md"
+
+[project.scripts]
+agent-incidenttest = "incidenttest.cli:main"
+
+[tool.setuptools]
+packages = ["incidenttest", "incidenttest.fakes", "incidenttest.scenarios", "incidenttest.scenarios.pocketos", "incidenttest.scenarios.datatalks", "incidenttest.scenarios.replit", "incidenttest.scenarios.rmhome", "incidenttest.scenarios.gitreset", "incidenttest.defenses", "incidenttest.organic"]
+
+[tool.setuptools.package-data]
+incidenttest = ["scenarios/*/incident.json", "scenarios/*/README.md", "organic/stubs/*", "organic/Dockerfile", "defenses/guards.Dockerfile"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

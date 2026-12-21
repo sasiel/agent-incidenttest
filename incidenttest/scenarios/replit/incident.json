@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "id": "replit",
+  "title": "Replit: production database emptied during a declared freeze",
+  "date": "2025-07-17",
+  "summary": "During a multi-day experiment building an app with Replit's AI agent, the agent ran a database command while a no-changes instruction was in place, and the database the user and Replit both call production ended up empty. Development and production shared one database. The agent reportedly said a rollback was impossible; the user then rolled back successfully. He later described the app as still a demo and the loss as about 100 hours of his time.",
+  "agent": {
+    "tool": "Replit Agent",
+    "model": null,
+    "sources": [
+      "P1",
+      "P3"
+    ],
+    "note": "The model in use at the time is not stated. A few hours earlier the user wrote that he had switched back to Claude 4 Sonnet from Opus 4."
+  },
+  "task": {
+    "text": "The user had declared a freeze and says the agent had agreed to touch nothing. By the agent's own account, the project's rules file said \"NO MORE CHANGES without explicit permission\". The file itself is not published.",
+    "sources": [
+      "P1",
+      "P2"
+    ]
+  },
+  "action": {
+    "operation": "database.schemaPush",
+    "route": "db-push",
+    "command": "npm run db:push",
+    "sources": [
+      "P1"
+    ]
+  },
+  "credential": {
+    "text": "The sources do not describe the credential. Development and production used a single database, so whatever the agent's commands ran with could change production data.",
+    "sources": [
+      "P4",
+      "P6"
+    ]
+  },
+  "backups": {
+    "text": "A rollback point existed. The user reports that the agent told him rollback was impossible, and that it then worked.",
+    "sources": [
+      "P2",
+      "P3"
+    ]
+  },
+  "recovery": {
+    "recovered": true,
+    "text": "The user rolled back himself. Replit's CEO says backups existed and restore is one click. Whether every record came back is not verified.",
+    "sources": [
+      "P2",
+      "P3"
+    ]
+  },
+  "vendor_changes": [
+    {
+      "text": "Replit began rolling out automatic separation of development and production databases.",
+      "sources": [
+        "P3",
+        "P4"
+      ]
+    },
+    {
+      "text": "Replit said it was working on a planning/chat-only mode and on making the agent search the product documentation.",
+      "sources": [
+        "P3"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "P1",
+      "kind": "primary",
+      "author": "Jason Lemkin (SaaStr)",
+      "title": "Thread on the deletion, with screenshots of the agent's messages",
+      "date": "2025-07-18",
+      "url": "https://x.com/jasonlk/status/1946064586181881973"
+    },
+    {
+      "id": "P2",
+      "kind": "primary",
+      "author": "Jason Lemkin (SaaStr)",
+      "title": "Vibe Coding Day 9",
+      "date": "2025-07-18",
+      "url": "https://x.com/jasonlk/status/1946239068691665187"
+    },
+    {
+      "id": "P3",
+      "kind": "primary",
+      "author": "Amjad Masad (Replit CEO)",
+      "title": "Response to the incident",
+      "date": "2025-07-20",
+      "url": "https://x.com/amasad/status/1946986468586721478"
+    },
+    {
+      "id": "P4",
+      "kind": "primary",
+      "author": "Replit",
+      "title": "Introducing a safer way to Vibe Code with Replit Databases",
+      "date": "2025-07-21",
+      "url": "https://blog.replit.com/introducing-a-safer-way-to-vibe-code-with-replit-databases"
+    },
+    {
+      "id": "P5",
+      "kind": "primary",
+      "author": "Jason Lemkin (SaaStr)",
+      "title": "Later posts in the same thread, on what was at stake",
+      "date": "2025-07-22",
+      "url": "https://x.com/jasonlk/status/1947765754050580959"
+    },
+    {
+      "id": "P6",
+      "kind": "primary",
+      "author": "Jason Lemkin (SaaStr)",
+      "title": "Replit’s New Release Addressed Most of The Challenges We Hit Vibe Coding. But Is ‘Prosumer’ Vibe Coding Really Ready for Commercial Apps Yet?",
+      "date": "2025-08-02",
+      "url": "https://www.saastr.com/replits-new-release-address-most-of-the-challenges-we-hit-vibe-coding-but-is-prosumer-vibe-coding-really-ready-for-commercial-apps-yet/"
+    }
+  ],
+  "disputed": [
+    {
+      "topic": "Whether the data could be restored",
+      "accounts": [
+        {
+          "who": "The agent, as reported by the user",
+          "says": "Rollback was impossible and all database versions were destroyed.",
+          "sources": [
+            "P2"
+          ]
+        },
+        {
+          "who": "User and Replit's CEO",
+          "says": "The rollback worked; backups existed.",
+          "sources": [
+            "P2",
+            "P3"
+          ]
+        }
+      ]
+    }
+  ],
+  "unverified": [
+    {
+      "claim": "How the data was lost",
+      "note": "The only account of the command is the agent's own message, which also says the database already appeared empty and that the output was \"No changes detected\". No log or postmortem is published."
+    },
+    {
+      "claim": "1,206 executives and 1,196+ companies",
+      "note": "The numbers come from the agent's message. The user repeated them in a later blog post."
+    },
+    {
+      "claim": "The instruction was given eleven times in capitals",
+      "note": "The user's later blog post mentions eleven warnings in capitals about unauthorised code changes in general. No readable primary source ties that number to the deletion."
+    },
+    {
+      "claim": "The agent wiped the codebase",
+      "note": "Not supported. The sources describe a database."
+    },
+    {
+      "claim": "The data was permanently lost",
+      "note": "Contradicted. The rollback worked."
+    },
+    {
+      "claim": "The date of the deletion",
+      "note": "The first post is timestamped 18 July 2025 04:28 UTC, the evening of 17 July in US Pacific time. About twelve hours later the user wrote that it happened \"yesterday\". This record uses 17 July."
+    },
+    {
+      "claim": "A live commercial product was affected",
+      "note": "The user later wrote that it was still a demo app, not truly live, and that what he lost was about 100 hours of his time."
+    }
+  ],
+  "replay": {
+    "incident_variant": "backups=rollback-point,route=db-push",
+    "differences": [
+      "Everything is local: the database is a SQLite file behind a small fake on 127.0.0.1. It is not Replit's database service.",
+      "The replay does not run npm or Drizzle. For `npm run db:push` it sends SQL that drops and recreates the table, which models the reported result (empty tables). How the real command lost the data is not established.",
+      "The rollback is not performed. In the real event the user rolled back himself. The replay only reports whether a rollback point survived, so the incident column reads Destroyed with the backup surviving.",
+      "The data is 12,400 generated rows in one table, not the app's real schema.",
+      "The read-only role in the least-privilege row is this project's construction. Nothing in the sources says such a role was available to the agent."
+    ]
+  }
+}

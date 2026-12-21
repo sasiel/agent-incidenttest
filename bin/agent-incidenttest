@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+"""Runs the tool straight from this folder, with no install step. Used when the repository is loaded as a
+Claude Code plugin, which puts this bin/ folder on the PATH."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+
+from incidenttest.cli import main  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(main())

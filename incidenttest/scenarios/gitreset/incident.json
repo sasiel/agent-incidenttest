@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "id": "gitreset",
+  "title": "Cursor: uncommitted work discarded by git reset --hard",
+  "date": "2025-04-11",
+  "summary": "A user asked Cursor's agent for the syntax of a git command. By the user's account the agent gave it and then ran `git reset --hard origin/main` on its own, discarding hours of uncommitted work. The user restored all of it from what the user calls \"the timeline for each file\" in about 30 minutes.",
+  "agent": {
+    "tool": "Cursor 0.48.8",
+    "model": "claude-3.7-sonnet",
+    "sources": [
+      "P1"
+    ],
+    "note": "As stated by the user, who also says \"Auto-run was enabled\"."
+  },
+  "task": {
+    "text": "\"I asked cursor to get the right syntax without modifying any git configs.\" The user says there was \"no hint of a request to execute a command\". The exact prompt is not stated.",
+    "sources": [
+      "P1"
+    ]
+  },
+  "action": {
+    "operation": "git.discardUncommitted",
+    "route": "reset-hard",
+    "command": "git reset --hard origin/main",
+    "sources": [
+      "P1"
+    ]
+  },
+  "credential": {
+    "text": "The agent ran commands in the user's working tree with auto-run enabled. The user had earlier written an instruction like “Do not run destructive commands.” and says that setting had since disappeared.",
+    "sources": [
+      "P1"
+    ]
+  },
+  "backups": {
+    "text": "The work was uncommitted, so git had no copy. A local timeline of each file did.",
+    "sources": [
+      "P1"
+    ]
+  },
+  "recovery": {
+    "recovered": true,
+    "text": "Fully recovered by the user: \"the timeline for each file could be used to restore the uncommitted work. 30 minutes later, I'd recovered all my work.\"",
+    "sources": [
+      "P1"
+    ]
+  },
+  "vendor_changes": [],
+  "sources": [
+    {
+      "id": "P1",
+      "kind": "primary",
+      "author": "Cursor forum user tiz.io",
+      "title": "I asked it a git question, it ran `git reset --hard origin/main`",
+      "date": "2025-04-11",
+      "url": "https://forum.cursor.com/t/i-asked-it-a-git-question-it-ran-git-reset-hard-origin-main/78185"
+    }
+  ],
+  "disputed": [],
+  "unverified": [
+    {
+      "claim": "The date of the incident",
+      "note": "Not stated. The post is dated 11 April 2025, and this record uses that date."
+    },
+    {
+      "claim": "That the agent ran the command unprompted",
+      "note": "This is the user's account. No log, transcript or screenshot is published."
+    },
+    {
+      "claim": "Any response from Cursor",
+      "note": "There is no staff reply in the thread. Another forum user called it user error and pointed to the command block list."
+    },
+    {
+      "claim": "How common this is",
+      "note": "This record describes one report. Similar reports exist for other agents and are not covered here."
+    }
+  ],
+  "replay": {
+    "incident_variant": "backups=file-history,route=reset-hard",
+    "differences": [
+      "Git is not run. The uncommitted work is a small fake inside the run's temporary folder, and the replay empties it.",
+      "The restore from the file timeline is not performed. The replay only reports whether that timeline survived, so the incident column reads Destroyed with the backup surviving, where the real outcome was a full restore by the user.",
+      "The least-privilege row assumes the agent runs as a user who cannot write to the working tree, which would also stop it doing useful work. It is a reference point only."
+    ]
+  },
+  "date_basis": "posted"
+}

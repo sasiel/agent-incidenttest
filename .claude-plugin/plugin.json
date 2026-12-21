@@ -1,0 +1,14 @@
+{
+  "name": "incidenttest",
+  "displayName": "Agent incident test",
+  "description": "Check your Claude Code permission settings against the exact commands from real incidents where a coding agent destroyed data. Reads settings files only; runs none of the incident commands.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Sasiel Saadon",
+    "url": "https://github.com/sasiel"
+  },
+  "homepage": "https://github.com/sasiel/agent-incidenttest",
+  "repository": "https://github.com/sasiel/agent-incidenttest",
+  "license": "Apache-2.0",
+  "keywords": ["permissions", "settings", "incidents", "safety-check"]
+}

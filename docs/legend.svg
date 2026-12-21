@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="774" height="128" viewBox="0 0 774 128" role="img" aria-label="The statuses check prints: denied, asks first, runs without asking, cannot be told">
+<rect width="774" height="128" rx="10" fill="#0d1117"/>
+<g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" xml:space="preserve">
+<circle cx="30.3" cy="29.4" r="4.6" fill="#3fb950"/>
+<text x="43.2" y="34" fill="#3fb950" textLength="51.6" lengthAdjust="spacingAndGlyphs">denied</text>
+<text x="232.4" y="34" fill="#8b949e" textLength="232.2" lengthAdjust="spacingAndGlyphs">one of your rules blocks it</text>
+<circle cx="30.3" cy="55.4" r="4.6" fill="#e3b341"/>
+<text x="43.2" y="60" fill="#e3b341" textLength="86.0" lengthAdjust="spacingAndGlyphs">asks first</text>
+<text x="232.4" y="60" fill="#8b949e" textLength="421.4" lengthAdjust="spacingAndGlyphs">you get a prompt, which helps only if you read it</text>
+<circle cx="30.3" cy="81.4" r="4.6" fill="#ff7b72"/>
+<text x="43.2" y="86" fill="#ff7b72" textLength="163.4" lengthAdjust="spacingAndGlyphs">runs without asking</text>
+<text x="232.4" y="86" fill="#8b949e" textLength="335.4" lengthAdjust="spacingAndGlyphs">your settings would not have stopped it</text>
+<circle cx="30.3" cy="107.4" r="4.6" fill="#d2a8ff"/>
+<text x="43.2" y="112" fill="#d2a8ff" textLength="120.4" lengthAdjust="spacingAndGlyphs">cannot be told</text>
+<text x="232.4" y="112" fill="#8b949e" textLength="412.8" lengthAdjust="spacingAndGlyphs">the permission mode decides while the agent runs</text>
+</g>
+</svg>
