@@ -95,7 +95,7 @@ def legend() -> None:
     rows = [("32", "denied", "one of your rules blocks it"),
             ("33", "asks first", "you get a prompt, which helps only if you read it"),
             ("31", "runs without asking", "your settings would not have stopped it"),
-            ("35", "cannot be told", "the permission mode decides while the agent runs")]
+            ("35", "cannot be told", "it depends on something the settings files do not show")]
     width, height = int(PADX * 2 + 84 * CW), 24 + len(rows) * (LH + 5)
     body = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-label="'
             'The statuses check prints: denied, asks first, runs without asking, cannot be told">' % (width, height, width, height),

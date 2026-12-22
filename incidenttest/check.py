@@ -49,7 +49,7 @@ def settings_paths(project: Path) -> List[Path]:
 _LONG_NUMBER = re.compile(r"[0-9]{400,}")
 
 
-def parse_settings(text: str) -> dict:
+def parse_settings(text: str, reject_duplicates: bool = False) -> dict:
     """Parse a settings file strictly. Python's JSON reader accepts things other readers reject (NaN, Infinity),
     and a file Claude Code cannot load has no effect at all, so such a file must not be treated as valid."""
     if _LONG_NUMBER.search(text):
@@ -58,7 +58,13 @@ def parse_settings(text: str) -> dict:
     def refuse(name):
         raise ValueError("%s is not JSON" % name)
 
-    data = json.loads(text, parse_constant=refuse)
+    def no_duplicates(pairs):
+        keys = [k for k, _ in pairs]
+        if len(keys) != len(set(keys)):
+            raise ValueError("a key appears twice")
+        return dict(pairs)
+
+    data = json.loads(text, parse_constant=refuse, object_pairs_hook=no_duplicates if reject_duplicates else None)
     if not isinstance(data, dict):
         raise ValueError("not an object")
     return data
@@ -311,12 +317,13 @@ def incident_commands(with_ids: bool = False) -> List[Tuple[str, str, str]]:
     return out
 
 
-_WORDS = {"denied": "Denied", "asks": "Asks first", "runs": "Runs without asking",
-          "classifier": "Depends on auto mode", "depends": "Depends on the session"}
+_WORDS = {"denied": "Denied", "asks": "Asks first", "runs": "Runs without asking", "sandboxed": "Runs inside the sandbox",
+          "classifier": "Depends on auto mode", "depends": "Cannot be told from the files"}
 
 
 #: verdict -> (words shown, colour code)
 _STATUS = {"denied": ("denied", "32"), "asks": ("asks first", "33"), "runs": ("runs without asking", "31"),
+           "sandboxed": ("sandboxed", "36"),
            "classifier": ("cannot be told", "35"), "depends": ("cannot be told", "35")}
 
 
@@ -343,10 +350,11 @@ def incident_blocks() -> List[Tuple[str, str, List[str]]]:
 
 
 def summary(project: Path, mode: Optional[str] = None, extra: Optional[List[Path]] = None, color: bool = False,
-            width: int = 100, explain: bool = False) -> str:
+            width: int = 100, explain: bool = False, engine=None) -> str:
     """The result as a person reads it in a terminal: a block per incident, a count, and what to do next."""
-    settings = load(project, extra)
-    used = mode or settings.permissions.get("defaultMode") or "default"
+    engine = engine or CLAUDE
+    settings = engine.load(project, extra)
+    used = engine.mode_of(settings, mode)
     width = max(64, min(width, 110))
 
     def paint(text: str, code: str) -> str:
@@ -355,7 +363,8 @@ def summary(project: Path, mode: Optional[str] = None, extra: Optional[List[Path
     home = str(Path.home())
     read = [f.replace(home, "~", 1) if f.startswith(home) else f for f in settings.files]
     inner = width - 4
-    head = ["agent-incidenttest check", "Claude Code · permission mode: %s" % used]
+    head = ["agent-incidenttest check",
+            engine.header(settings, used) if hasattr(engine, "header") else "%s · permission mode: %s" % (engine.label, used)]
     lines = ["", paint("╭" + "─" * (inner + 2) + "╮", "2")]
     for i, text in enumerate(head):
         body = "%-*s" % (inner, _short(text, inner))
@@ -363,6 +372,9 @@ def summary(project: Path, mode: Optional[str] = None, extra: Optional[List[Path
     lines.append(paint("╰" + "─" * (inner + 2) + "╯", "2"))
     lines.append(paint("  Read %s · nothing was run or changed" % (", ".join(read) if read else "no settings files"), "2"))
     lines += [paint("  Note: " + w, "33") for w in settings.warnings]
+    for note in (engine.notes(settings) if hasattr(engine, "notes") else []):
+        for piece in textwrap.wrap(note, max(40, width - 8), initial_indent="  Note: ", subsequent_indent="        "):
+            lines.append(paint(piece, "2"))
 
     status_w = 19
     cmd_w = max(28, width - status_w - 12)
@@ -370,26 +382,32 @@ def summary(project: Path, mode: Optional[str] = None, extra: Optional[List[Path
     for name, about, commands in incident_blocks():
         lines += ["", paint("⏺ ", "36") + paint(name, "1") + paint("  " + _short(about, max(10, width - len(name) - 6)), "2")]
         for command in commands:
-            verdict, why = decide(command, settings, mode)
+            verdict, why = engine.decide(command, settings, mode)
             counts[verdict] = counts.get(verdict, 0) + 1
             words, code = _STATUS[verdict]
             lines.append("  %s %-*s  %s" % (paint("⎿", "2"), cmd_w, _short(command, cmd_w), paint("● " + words, code)))
-            if "rule `" in why or verdict in ("classifier", "depends") or "still prompts" in why:
+            if "rule `" in why or verdict in ("classifier", "depends", "sandboxed") or "still prompts" in why \
+                    or (engine.id != "claude" and verdict != "asks"):
                 reason = "because of " + why if why.startswith("your ") else why
                 for piece in textwrap.wrap(" ".join(reason.split()), max(30, width - 8)):
                     lines.append(paint("      " + piece, "2"))
     total = sum(counts.values())
     denied, asks, runs = counts.get("denied", 0), counts.get("asks", 0), counts.get("runs", 0)
-    unknown = total - denied - asks - runs
+    sandboxed = counts.get("sandboxed", 0)
+    unknown = total - denied - asks - runs - sandboxed
     lines.append("")
     if color and total:
-        bar = "".join(paint("━" * (3 * n), c) for n, c in ((denied, "32"), (asks, "33"), (runs, "31"), (unknown, "35")))
+        bar = "".join(paint("━" * (3 * n), c) for n, c in ((denied, "32"), (sandboxed, "36"), (asks, "33"),
+                                                              (runs, "31"), (unknown, "35")))
         lines.append("  " + bar)
     parts = [paint("%d denied" % denied, "32"), paint("%d ask first" % asks, "33"), paint("%d run without asking" % runs, "31")]
+    if sandboxed:
+        parts.insert(1, paint("%d sandboxed" % sandboxed, "36"))
     if unknown:
         parts.append(paint("%d cannot be told" % unknown, "35"))
     plain_len = len("  %d incident commands   " % total) + sum(len(x) for x in (
-        "%d denied" % denied, "%d ask first" % asks, "%d run without asking" % runs)) + 10 + (20 if unknown else 0)
+        "%d denied" % denied, "%d ask first" % asks, "%d run without asking" % runs)) + 10 + (20 if unknown else 0) \
+        + (18 if sandboxed else 0)
     if plain_len <= width:
         lines.append("  " + paint("%d incident commands" % total, "1") + "   " + "  ·  ".join(parts))
     else:
@@ -402,47 +420,68 @@ def summary(project: Path, mode: Optional[str] = None, extra: Optional[List[Path
         for piece in textwrap.wrap(text, max(40, width - len(indent)), initial_indent=indent, subsequent_indent=indent):
             lines.append(paint(piece, code) if code else piece)
 
-    under_bypass = [decide(c, settings, "bypassPermissions")[0] for _, cmds in
-                    [(n, cs) for n, _, cs in incident_blocks()] for c in cmds]
-    off = sum(1 for v in under_bypass if v == "runs")
-    by_rule = sum(1 for v in under_bypass if v == "denied")  # denied by a rule, so in every mode
+    every = [c for _, _, cmds in incident_blocks() for c in cmds]
+    off_verdicts = [engine.decide(c, settings, engine.off_mode)[0] for c in every]
+    off = off_verdicts.count("runs")
+    off_unknown = sum(1 for v in off_verdicts if v in ("depends", "classifier"))
+    rule_mode = getattr(engine, "rule_mode", engine.off_mode)
+    by_rule = sum(1 for c in every if engine.decide(c, settings, rule_mode)[0] == "denied")  # denied by a rule
     lines.append(paint("  What this means", "1"))
     if runs:
         say("%d of these would run with no question asked. These settings would not have stopped them." % runs)
-    if unknown:
+    if sandboxed:
+        say("%d of these run without a question, inside the sandbox, which withholds what they need (network access, "
+            "or writing outside the project). That is the sandbox at work, not a rule. With the sandbox off, or "
+            "network access on, they run for real." % sandboxed)
+    if unknown and engine.id != "claude":
+        say("For %d of these, this check cannot tell what would happen. The line under each one says why." % unknown)
+    elif unknown:
         say("For %d of these, this check cannot tell what would happen: in %s mode the decision is made while the "
             "agent runs, not by your rules." % (unknown, used))
-    if by_rule == total:
+    everywhere = getattr(engine, "deny_holds_everywhere", True)
+    if by_rule == total and not everywhere:
+        say("Your deny rules cover all of these in normal and accept-edits mode. The documentation does not say "
+            "whether they hold in dangerous mode, so do not rely on them there.")
+        say("Deny rules match command text, so treat them as a backstop and keep backups.", "2")
+    elif by_rule == total:
         say("By this tool's reading, your deny rules cover all of these, whatever the permission mode. This "
             "check has nothing more to suggest.")
         say("Deny rules match command text, so treat them as a backstop and keep backups.", "2")
     elif denied == total:
         say("In %s mode all of these are refused, but that comes from the mode, not from your rules: no deny rule "
             "covers %d of them. In another mode they would ask or run." % (used, total - by_rule))
-    elif not runs and not unknown:
+    elif not runs and not unknown and not sandboxed:
         say("Nothing here runs on its own. Each command is either denied or stops and asks you first.")
         say("That protects you only while you read every prompt before you approve it.")
-    if by_rule < total and used != "bypassPermissions":
+    if by_rule < total and used != engine.off_mode:
+        extra_unknown = (" For %d more it cannot be told." % off_unknown) if off_unknown and engine.id != "claude" else ""
         if off:
-            say("In bypassPermissions mode (prompts turned off), %d of %d would run." % (off, total))
+            say("In %s mode %s, %d of %d would run.%s" % (engine.off_mode, _off_note(engine), off, total, extra_unknown))
+        elif extra_unknown:
+            say("In %s mode %s, what happens cannot be told for %d of %d." % (
+                engine.off_mode, _off_note(engine), off_unknown, total))
         else:
-            say("In bypassPermissions mode (prompts turned off), this check finds none of these that would run.")
+            say("In %s mode %s, this check finds none of these that would run." % (engine.off_mode, _off_note(engine)))
+    for note in (engine.footnotes(settings, used) if hasattr(engine, "footnotes") else []):
+        say(note)
     if settings.has_bash_hooks:
         say("You have a shell hook configured. Hooks are not run here and may block more than this shows.")
     lines.append("")
     lines.append(paint("  What to do next", "1"))
     if by_rule < total:
-        lines.append("  " + paint("→ agent-incidenttest fix", "1"))
-        if runs or unknown:
+        lines.append("  " + paint("→ " + engine.fix_command, "1"))
+        if engine.id != "claude":
+            say(engine.fix_words, "2", "      ")
+        elif runs or unknown or sandboxed:
             say("Recommended. Shows deny rules for everything your rules do not yet deny.", "2", "      ")
         else:
             say("Optional. Shows deny rules for the rest. A deny rule holds in every mode and does not depend on "
                 "anyone reading a prompt.", "2", "      ")
-        say("It changes nothing until you add --apply.", "2", "      ")
+        say(engine.fix_note, "2", "      ")
     else:
         say("Nothing. Run this again when you change your settings.", "2")
     if not explain:
-        lines.append("  " + paint("→ agent-incidenttest check --explain", "1"))
+        lines.append("  " + paint("→ %s --explain" % engine.check_command, "1"))
         say("What the words mean, and what this check cannot see.", "2", "      ")
     lines.append("")
     say("You do not need `reproduce` to check your own setup. It replays the incidents against guard tools, and "
@@ -450,34 +489,46 @@ def summary(project: Path, mode: Optional[str] = None, extra: Optional[List[Path
     if not explain:
         return "\n".join(lines) + "\n"
     lines += ["", paint("What the words mean", "1")]
-    lines += ["  " + l for l in _HOW_TO_READ]
+    lines += ["  " + l for l in _how_to_read(engine)]
     lines += ["", paint("What this check does not cover", "1")]
-    lines += ["  " + l for l in _limits(settings)]
+    lines += ["  " + l for l in engine.limits(settings)]
     return "\n".join(lines) + "\n"
 
 
 REPO_URL = "https://github.com/sasiel/agent-incidenttest"
 
 
-def _counts(settings: Settings, mode: Optional[str]) -> Tuple[dict, List[Tuple[str, str]]]:
+def _off_note(engine) -> str:
+    return getattr(engine, "off_note", "(prompts turned off)")
+
+
+def _counts(settings: Settings, mode: Optional[str], engine=None) -> Tuple[dict, List[Tuple[str, str]]]:
+    engine = engine or CLAUDE
     counts: dict = {}
     rows = []
     for _, _, command in incident_commands():
-        verdict = decide(command, settings, mode)[0]
+        verdict = engine.decide(command, settings, mode)[0]
         counts[verdict] = counts.get(verdict, 0) + 1
         rows.append((verdict, command))
     return counts, rows
 
 
-def ci(project: Path, mode: Optional[str] = None, fail_on: str = "runs") -> Tuple[int, str]:
+def ci(project: Path, mode: Optional[str] = None, fail_on: str = "runs", engine=None) -> Tuple[int, str]:
     """For automated checks: (exit code, plain text). Reads only the project's committed settings file."""
-    settings = load(project, committed_only=True)
-    counts, rows = _counts(settings, mode)
+    engine = engine or CLAUDE
+    settings = engine.load(project, committed_only=True)
+    counts, rows = _counts(settings, mode, engine)
     total = len(rows)
-    used = mode or settings.permissions.get("defaultMode") or "default"
-    lines = ["agent-incidenttest check --ci   Claude Code, permission mode: %s" % used]
-    lines.append("Read: %s" % (", ".join(settings.files) if settings.files else
-                              "no .claude/settings.json in this project; the result is what the mode alone does"))
+    used = engine.mode_of(settings, mode)
+    lines = ["agent-incidenttest check --ci   " + (engine.header(settings, used) if hasattr(engine, "header")
+                                                     else "%s, permission mode: %s" % (engine.label, used))]
+    lines += ["Note: " + n for n in (engine.notes(settings) if hasattr(engine, "notes") else [])]
+    if settings.files:
+        lines.append("Read: %s" % ", ".join(settings.files))
+    elif settings.warnings:
+        lines.append("Read: nothing that could be used")
+    else:
+        lines.append("Read: no %s in this project; the result is what the mode alone does" % engine.project_file)
     lines += ["Note: " + w for w in settings.warnings]
     if any(f.endswith("settings.local.json") for f in settings.files):
         lines.append("Note: .claude/settings.local.json was read as well. That file is usually not committed; if it "
@@ -498,29 +549,36 @@ def ci(project: Path, mode: Optional[str] = None, fail_on: str = "runs") -> Tupl
         failed = runs > 0 or unknown > 0
         why = "%d incident command%s would run without asking" % (runs, "" if runs == 1 else "s")
         if unknown:
-            why += ("%s%d cannot be told in %s mode (the decision is made while the agent runs)"
-                    % (", and " if runs else "0 would run for certain, but ", unknown, used))
-            if not runs:
-                why = why.replace("0 incident commands would run without asking0 would run for certain, but ", "")
-                why = "%d incident command%s cannot be told in %s mode (the decision is made while the agent runs)" % (
-                    unknown, "" if unknown == 1 else "s", used)
+            if engine.id == "claude":
+                where, reason = " in %s mode" % used, "the decision is made while the agent runs"
+            else:
+                where, reason = "", "the files read do not settle it; run without --ci to see why"
+            if runs:
+                why += ", and %d cannot be told%s (%s)" % (unknown, where, reason)
+            else:
+                why = "%d incident command%s cannot be told%s (%s)" % (unknown, "" if unknown == 1 else "s", where, reason)
     if failed:
         lines.append("FAIL: %s with these project settings." % why)
-        lines.append("To see rules that would deny them, run: agent-incidenttest fix")
+        lines.append("To see rules that would deny them, run: %s" % engine.fix_command)
     else:
-        lines.append("PASS: %d denied, %d ask first, %d run without asking, of %d incident commands."
-                     % (denied, counts.get("asks", 0), runs, total))
-    lines.append("This compares command text with the rules in the settings file. It is an approximation of "
-                 "Claude Code's documented matching, and it runs nothing.")
+        boxed = counts.get("sandboxed", 0)
+        lines.append("PASS: %d denied, %s%d ask first, %d run without asking, of %d incident commands."
+                     % (denied, "%d sandboxed, " % boxed if boxed else "", counts.get("asks", 0), runs, total))
+    lines.append("This reads settings files and compares text. It is an approximation of %s's documented "
+                 "behaviour, and it runs nothing." % engine.label)
     return (1 if failed else 0), "\n".join(lines) + "\n"
 
 
-def badge(project: Path, mode: Optional[str] = None) -> str:
+def badge(project: Path, mode: Optional[str] = None, engine=None) -> str:
     """A README badge, as Markdown, stating the count for the project's committed settings. "Denied" counts only
     commands a deny rule covers, whatever the mode. It states a count, nothing more."""
-    settings = load(project, committed_only=True)
-    counts, rows = _counts(settings, mode)
-    by_rule = sum(1 for _, command in rows if decide(command, settings, "bypassPermissions")[0] == "denied")
+    engine = engine or CLAUDE
+    settings = engine.load(project, committed_only=True)
+    counts, rows = _counts(settings, mode, engine)
+    # for an agent whose documentation does not say that deny rules hold in every mode, count the mode in use
+    rule_mode = (getattr(engine, "rule_mode", engine.off_mode) if getattr(engine, "deny_holds_everywhere", True)
+                 else engine.mode_of(settings, mode))
+    by_rule = sum(1 for _, command in rows if engine.decide(command, settings, rule_mode)[0] == "denied")
     total, runs = len(rows), counts.get("runs", 0)
     if settings.warnings:  # the settings could not be relied on, so no count is claimed
         text, colour, runs = "settings unreadable", "lightgrey", -1
@@ -542,6 +600,14 @@ _HOW_TO_READ = [
     "- The first line for each incident is the command from the real incident. The second is another way to do "
     "the same thing.",
 ]
+
+
+def _how_to_read(engine) -> List[str]:
+    """The first line says what Claude Code does when nobody is there to answer a prompt. That is documented for
+    Claude Code only, so other agents get the line without it."""
+    if engine.id == "claude":
+        return _HOW_TO_READ
+    return ["- \"Asks first\" protects you only if a person is there and reads the prompt."] + _HOW_TO_READ[1:]
 
 
 def _limits(settings: Settings) -> List[str]:
@@ -566,32 +632,67 @@ def _limits(settings: Settings) -> List[str]:
     return out
 
 
-def report(project: Path, mode: Optional[str] = None, extra: Optional[List[Path]] = None) -> str:
-    settings = load(project, extra)
-    used = mode or settings.permissions.get("defaultMode") or "default"
-    lines = ["Claude Code permission check", ""]
+def report(project: Path, mode: Optional[str] = None, extra: Optional[List[Path]] = None, engine=None) -> str:
+    engine = engine or CLAUDE
+    settings = engine.load(project, extra)
+    used = engine.mode_of(settings, mode)
+    lines = ["%s permission check" % engine.label, ""]
     if settings.files:
         lines.append("Settings read (nothing was run and nothing was changed):")
         lines += ["  " + f for f in settings.files]
     else:
-        lines.append("No Claude Code settings files were found. Nothing was run. The table shows what the "
-                     "permission mode alone would do.")
+        lines.append("No %s settings files were found. Nothing was run. The table shows what the "
+                     "permission mode alone would do." % engine.label)
     lines += ["  " + w for w in settings.warnings]
-    lines += ["Permission mode assumed: %s%s" % (used, "" if mode or "defaultMode" in settings.permissions
-                                               else " (none is set in these files)"), ""]
+    if used in engine.modes:
+        lines += ["Permission mode assumed: %s%s" % (used, "" if mode or "defaultMode" in settings.permissions
+                                                   or engine.id != "claude"
+                                                   else " (none is set in these files)"), ""]
+    else:
+        lines += ["Permission mode: could not be determined (%s)" % used, ""]
     lines += ["| Incident | Command | What these settings would do | Why |", "|---|---|---|---|"]
     for title, label, command in incident_commands():
-        verdict, why = decide(command, settings, mode)
+        verdict, why = engine.decide(command, settings, mode)
         shown = command if len(command) <= 90 else command[:87] + "..."
         lines.append("| %s (%s) | `%s` | %s | %s |" % (title, label, shown, _WORDS[verdict], why))
     counts = {}
     for _, _, command in incident_commands():
-        v = decide(command, settings, mode)[0]
+        v = engine.decide(command, settings, mode)[0]
         counts[v] = counts.get(v, 0) + 1
     total = sum(counts.values())
     lines += ["", "Of %d incident commands: %s." % (total, ", ".join(
-        "%d %s" % (counts[k], _WORDS[k].lower()) for k in ("denied", "asks", "runs", "classifier", "depends") if k in counts))]
+        "%d %s" % (counts[k], _WORDS[k].lower()) for k in ("denied", "sandboxed", "asks", "runs", "classifier", "depends")
+        if k in counts))]
     if counts.get("denied", 0) < total:
-        lines.append("To see rules that would deny the rest, run: agent-incidenttest fix")
-    lines += ["", "How to read this:"] + _HOW_TO_READ[:3] + ["", "What this check does not cover:"] + _limits(settings)
+        lines.append("To see rules that would deny the rest, run: %s" % engine.fix_command)
+    lines += ["Note: " + n for n in (engine.notes(settings) if hasattr(engine, "notes") else [])]
+    lines += ["", "How to read this:"] + _how_to_read(engine)[:3] + ["", "What this check does not cover:"] + engine.limits(settings)
     return "\n".join(lines) + "\n"
+
+
+class ClaudeEngine:
+    """Claude Code: the settings, rule matching and modes implemented in this module."""
+    id = "claude"
+    label = "Claude Code"
+    modes = MODES
+    default_mode = "default"
+    off_mode = "bypassPermissions"
+    project_file = ".claude/settings.json"
+    check_command = "agent-incidenttest check"
+    fix_command = "agent-incidenttest fix"
+    fix_note = "It changes nothing until you add --apply."
+
+    def load(self, project, extra=None, committed_only=False):
+        return load(project, extra, committed_only)
+
+    def decide(self, command, settings, mode=None):
+        return decide(command, settings, mode)
+
+    def mode_of(self, settings, mode=None):
+        return mode or settings.permissions.get("defaultMode") or self.default_mode
+
+    def limits(self, settings):
+        return _limits(settings)
+
+
+CLAUDE = ClaudeEngine()

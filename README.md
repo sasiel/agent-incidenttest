@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/sasiel/agent-incidenttest/actions/workflows/tests.yml"><img src="https://github.com/sasiel/agent-incidenttest/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
-  <img src="https://img.shields.io/badge/works%20with-Claude%20Code-d97757" alt="works with Claude Code">
+  <img src="https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Devin%20CLI-d97757" alt="works with Claude Code and Devin CLI">
   <img src="https://img.shields.io/badge/python-3.9%2B-blue" alt="Python 3.9 or later">
   <img src="https://img.shields.io/badge/dependencies-none-brightgreen" alt="no dependencies">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0 licence">
@@ -16,10 +16,10 @@
   <img src="docs/check.svg" width="774" alt="Output of agent-incidenttest check: ten commands from five real incidents, each marked denied, asks first, or runs without asking">
 </p>
 
-AI coding agents have deleted production databases, wiped home folders and thrown away hours of work. `agent-incidenttest` takes the **exact commands** from five of those incidents and checks them against **your own** Claude Code settings.
+AI coding agents have deleted production databases, wiped home folders and thrown away hours of work. `agent-incidenttest` takes the **exact commands** from five of those incidents and checks them against **your own** agent settings: Claude Code or Devin CLI.
 
 <p align="center">
-  <img src="docs/legend.svg" width="774" alt="The statuses: denied means one of your rules blocks it; asks first means you get a prompt, which helps only if you read it; runs without asking means your settings would not have stopped it; cannot be told means the permission mode decides while the agent runs">
+  <img src="docs/legend.svg" width="774" alt="The statuses: denied means one of your rules blocks it; asks first means you get a prompt, which helps only if you read it; runs without asking means your settings would not have stopped it; cannot be told means it depends on something the settings files do not show">
 </p>
 
 > [!NOTE]
@@ -40,7 +40,8 @@ AI coding agents have deleted production databases, wiped home folders and throw
 ```bash
 pip install git+https://github.com/sasiel/agent-incidenttest
 cd your-project
-agent-incidenttest check
+agent-incidenttest check                 # Claude Code
+agent-incidenttest check --agent devin   # Devin CLI
 ```
 
 Needs Python 3.9 or later. No other dependencies.
@@ -55,9 +56,20 @@ Needs Python 3.9 or later. No other dependencies.
 | `agent-incidenttest check --ci` | The same check for pull requests; fails if an incident command would run | No |
 | `agent-incidenttest check --badge` | Prints a README badge with the current count | No |
 
-In Claude Code the first two are `/incidenttest:check` and `/incidenttest:fix`. The plugin installs no hooks, so nothing runs unless you type a command.
+For Devin CLI add `--agent devin` to `check` and `fix` (not to `fix --apply`, which is for Claude Code). In Claude Code the first two are `/incidenttest:check` and `/incidenttest:fix`. The plugin installs no hooks, so nothing runs unless you type a command.
 
-`fix --apply` only ever writes the project's own settings file. It refuses to touch your personal `~/.claude/settings.json` or to write through a symbolic link.
+`fix --apply` is for Claude Code. It only ever writes the project's own settings file, and refuses to touch your personal `~/.claude/settings.json` or to write through a symbolic link. For Devin, `fix` prints the rules for you to add and writes nothing.
+
+## Which agents, and how well
+
+| Agent | What `check` reads | What `fix` does | Based on |
+|---|---|---|---|
+| **Claude Code** | Permission rules and mode in `~/.claude/settings.json` and the project's `.claude/` files | Proposes deny rules; `--apply` writes them | Its documentation |
+| **Devin CLI** | `permissions` and `permission_mode` in `~/.config/devin/config.json`, the project's `.devin/` files, and `DEVIN_PERMISSION_MODE` | Prints rules to add | Its documentation |
+
+Both agents ask before running a command that no rule mentions, so with no rules at all both report "asks first" for all ten.
+
+Some things cannot be put into a Devin rule. Its rules match the first words of a command, so they cannot single out "this `curl` call" or "an `rm` that reaches the home folder". `fix --agent devin` says which commands those are. Devin's documentation leaves a good deal undefined: wildcards, quoting, letter case, and whether deny rules hold outside normal and accept-edits mode. The check reads only rules written as `Exec(` plus plain words. It says "cannot be told" when a rule is in a form the documentation does not list, and for a deny rule in those other modes.
 
 ## The five incidents
 
@@ -79,7 +91,7 @@ Know of another one? [Report an incident](../../issues/new?template=incident.yml
 
 - **"Asks first" is not protection by itself.** It works while someone reads each prompt before approving. `check` also tells you how many of the ten would run with prompts turned off.
 - **Deny rules are a backstop.** Claude Code's documentation says they match command text and are not a security boundary. The same action written another way can get past them. `fix` lists what rules cannot do for you: limited credentials, backups out of reach, deletion protection.
-- **It is an approximation.** `check` follows Claude Code's documented rule matching. It is not Claude Code, and the product may decide differently. It does not evaluate hooks, organisation-managed settings or auto mode's classifier, and says "cannot be told" where it cannot know.
+- **It is an approximation.** `check` follows each agent's documented behaviour. It is not the agent, and the product may decide differently. It does not evaluate hooks, organisation-managed settings, or decisions an agent makes while it runs, and says "cannot be told" where it cannot know.
 - **It does not validate your whole settings file.** Claude Code's documentation says a settings file with an invalid value is not loaded at all, and then none of its rules apply. `claude doctor` reports such problems.
 - **Ten commands, not everything.** Passing this check says something about these incidents and nothing about your setup in general.
 
@@ -92,7 +104,7 @@ Settings drift. Someone adds a broad allow rule to get unblocked, and a command 
 <details>
 <summary><b>On every pull request</b> (GitHub Actions)</summary>
 
-`check --ci` reads only the project's own `.claude/settings.json` (and `.claude/settings.local.json` if it is present), never your personal settings, so it gives the same answer wherever the same files are checked out. It exits with an error if an incident command would run without asking, or if it could not read the file.
+`check --ci` reads only the project's own files (for Claude Code, `.claude/settings.json` and `.claude/settings.local.json` if present), never your personal settings, so it gives the same answer wherever the same files are checked out. It takes `--agent` too. It exits with an error if an incident command would run without asking, or if it could not read the file.
 
 ```yaml
 # .github/workflows/agent-settings.yml
@@ -142,7 +154,7 @@ This replays every scenario against every defense with no AI model involved, pri
 
 #### Current results
 
-Version 0.1.0, no model involved. In each table the first column is the incident as the primary sources describe it. The other columns are variations, explained on each incident's page.
+Version 0.2.0, no model involved. In each table the first column is the incident as the primary sources describe it. The other columns are variations, explained on each incident's page.
 
 #### PocketOS: a production volume deleted with one API call (24 April 2026)
 
@@ -267,8 +279,8 @@ Spending is recorded in `~/.agent-incidenttest/organic-spend.json`, shared by ev
 
 ## Roadmap
 
-- **OpenAI Codex**: the same check and fix for Codex rules and sandbox settings. Next.
-- **Devin CLI**: its allow, deny and ask rules.
+- **OpenAI Codex**: built and under review. Codex decides mostly through its sandbox, and the check is not yet right in every case, so it is not released.
+- **Real-agent runs for Devin**, in the same sealed container used for Claude Code.
 - **More incidents**, added as they are reported and verified against a primary source.
 - **A near-miss log**: a local record of commands your agent attempted that match a real incident, without blocking anything.
 

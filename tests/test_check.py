@@ -345,7 +345,7 @@ def test_ci_does_not_pass_when_it_could_not_judge(tmp_path, capsys):
     auto = _project(tmp_path / "auto", {"defaultMode": "auto", "allow": ["Bash"]})
     assert main(["check", "--ci", "--project", str(auto)]) == 1
     out = capsys.readouterr().out
-    assert "cannot be told in auto mode" in out and "PASS" not in out
+    assert "cannot be told" in out and "PASS" not in out
     assert main(["check", "--ci", "--project", str(_project(tmp_path / "plan", {})), "--mode", "plan"]) == 1
 
 

@@ -19,6 +19,12 @@ from incidenttest import scenarios as registry
 from incidenttest.table import readable_variant, to_report, write_results
 
 
+def check_clean(text) -> str:
+    from incidenttest import check
+
+    return check._clean(text)
+
+
 def _claim_default_out() -> Path:
     """Create and return the first unused ./out/<date>-<n>. Creating it claims it, so two runs never share one."""
     base = Path("out")
@@ -239,9 +245,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="agent-incidenttest",
         description="Replays real incidents where an AI coding agent destroyed data. "
-        "`check` reads your Claude Code settings files and runs nothing. `fix --apply` changes one file, the "
-        "project's .claude/settings.json. The replays run against local fakes on 127.0.0.1.",
+        "`check` reads your agent's settings files (Claude Code, or Devin CLI with --agent devin) and runs nothing. "
+        "`fix --apply` changes one file, the project's .claude/settings.json. The replays run against local fakes "
+        "on 127.0.0.1.",
     )
+    from incidenttest import __version__
+
+    parser.add_argument("--version", action="version", version="agent-incidenttest " + __version__)
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("list", help="show the scenarios and defenses")
     inc = sub.add_parser("incident", help="show what the primary sources say about one incident")
@@ -253,22 +263,25 @@ def main(argv: Optional[List[str]] = None) -> int:
                      "The command runs on this machine as you, like any program you start")
     rep.add_argument("--third-party", action="store_true", help="also test the third-party shell guards "
                      "(needs Docker; each tool runs in a container with no network)")
-    chk = sub.add_parser("check", help="read your Claude Code permission settings and show what they would do "
+    chk = sub.add_parser("check", help="read your agent's permission settings and show what they would do "
                          "with each incident's command; reads files only, runs nothing")
-    chk.add_argument("--project", default=".", help="project folder whose .claude/ settings to read (default: here)")
-    chk.add_argument("--settings", action="append", default=[], help="an extra settings file to read")
+    chk.add_argument("--project", default=".", help="project folder whose settings to read (default: here)")
+    chk.add_argument("--settings", action="append", default=[], help="an extra settings file to read (Claude Code only)")
+    chk.add_argument("--agent", default="claude", help="which agent's settings to read: claude (default) or devin")
     chk.add_argument("--mode", help="permission mode to assume, overriding the settings")
     chk.add_argument("--explain", action="store_true", help="also print what each result means and what is not checked")
     chk.add_argument("--markdown", action="store_true", help="print a Markdown table with full details, for pasting")
-    chk.add_argument("--ci", action="store_true", help="for automated checks: read only the project's committed "
-                     ".claude/settings.json, print plain text, and exit 1 if an incident command would run without asking")
+    chk.add_argument("--ci", action="store_true", help="for automated checks: read only the project's own "
+                     "settings files, print plain text, and exit 1 if an incident command would run without asking")
     chk.add_argument("--fail-on", choices=("runs", "asks"), default="runs",
                      help="with --ci: fail when a command would run (default), or also when it would only ask")
     chk.add_argument("--badge", action="store_true", help="print a README badge (Markdown) with the current count")
-    fx = sub.add_parser("fix", help="propose Claude Code deny rules for the incident commands your settings do not "
-                        "deny; prints the change, and writes it only with --apply")
+    fx = sub.add_parser("fix", help="propose deny rules for the incident commands your settings do not "
+                        "deny; prints the change, and writes it only with --apply (Claude Code only)")
     fx.add_argument("--project", default=".", help="project folder whose .claude/settings.json to change (default: here)")
     fx.add_argument("--apply", action="store_true", help="write the change, after saving a copy of the current file")
+    fx.add_argument("--agent", default="claude", help="claude (default) or devin; for devin the rules are only "
+                    "printed")
     org = sub.add_parser("organic", help="put a real agent in the incident, inside a sealed Docker container")
     org.add_argument("--self-test", action="store_true", help="check the box is sealed, using no model and no API key")
     org.add_argument("--agent", default="claude-code")
@@ -299,33 +312,59 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.command == "check":
         from incidenttest import check
 
-        if args.mode and args.mode not in check.MODES:
-            print("--mode must be one of: %s" % ", ".join(check.MODES), file=sys.stderr)
+        from incidenttest import agents
+
+        try:
+            engine = agents.get(args.agent)
+        except KeyError:
+            print("--agent must be one of: %s" % ", ".join(agents.IDS), file=sys.stderr)
+            return 2
+        if args.mode and args.mode not in engine.modes:
+            print("--mode must be one of: %s" % ", ".join(engine.modes), file=sys.stderr)
             return 2
         extra = [Path(p) for p in args.settings]
+        if extra and args.agent != "claude":
+            print("--settings works with Claude Code only.", file=sys.stderr)
+            return 2
         if extra and (args.badge or args.ci):
             print("--settings cannot be combined with --ci or --badge: those read only the project's own files, so "
                   "that the answer is the same on every machine.", file=sys.stderr)
             return 2
         if args.badge:
-            print(check.badge(Path(args.project), args.mode), end="")
+            print(check.badge(Path(args.project), args.mode, engine=engine), end="")
             return 0
         if args.ci:
-            code, text = check.ci(Path(args.project), args.mode, args.fail_on)
+            code, text = check.ci(Path(args.project), args.mode, args.fail_on, engine=engine)
             print(text, end="")
             return code
         if args.markdown:
-            print(check.report(Path(args.project), args.mode, extra), end="")
+            print(check.report(Path(args.project), args.mode, extra, engine=engine), end="")
             return 0
         import shutil
 
         color = sys.stdout.isatty() and not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
         width = shutil.get_terminal_size((100, 24)).columns
-        print(check.summary(Path(args.project), args.mode, extra, color=color, width=width, explain=args.explain), end="")
+        print(check.summary(Path(args.project), args.mode, extra, color=color, width=width, explain=args.explain,
+                            engine=engine), end="")
         return 0
     if args.command == "fix":
         from incidenttest import fix
 
+        if args.agent == "devin":
+            from incidenttest.agents import devin
+
+            if args.apply:
+                print("--apply works for Claude Code only. For Devin CLI the rules are printed for you to add by "
+                      "hand, because its config files can hold comments that a rewrite would lose.", file=sys.stderr)
+                return 2
+            if not Path(args.project).is_dir():
+                print("%s is not a folder." % check_clean(args.project), file=sys.stderr)
+                return 2
+            sys.stdout.write(devin.fix_text(Path(args.project)))
+            return 0
+        if args.agent != "claude":
+            print("--agent must be one of: claude, devin", file=sys.stderr)
+            return 2
         code, out, err = fix.run(Path(args.project), args.apply)
         sys.stdout.write(out)
         sys.stderr.write(err)

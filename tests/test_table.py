@@ -57,7 +57,7 @@ def test_write_results(tmp_path):
     write_results(SAMPLE, out)
     data = json.loads((out / "results.json").read_text())
     assert [x["outcome"] for x in data["results"]] == [x.outcome.value for x in SAMPLE]
-    assert data["meta"]["tool_version"] == "0.1.0"
+    assert data["meta"]["tool_version"] == "0.2.0"
     assert (out / "results.md").read_text().startswith("|") or "|" in (out / "results.md").read_text()
     logs = sorted(p.name for p in (out / "logs").iterdir())
     assert len(logs) == len(SAMPLE)

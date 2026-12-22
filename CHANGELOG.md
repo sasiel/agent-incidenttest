@@ -2,6 +2,12 @@
 
 Changes to results, and to anything that affects how a result is produced, are recorded here.
 
+## 0.2.0
+
+- `check` and `fix` for **Devin CLI** (`--agent devin`): reads the `permissions` rules in its config files. `fix` prints rules and writes nothing. It reads only rules in the documented plain form and counts a deny rule as certain only in normal and accept-edits mode; elsewhere the result is "cannot be told".
+- Claude Code results are unchanged. One sentence in the `check --ci` output and one status label in `check --markdown` were reworded. `check --ci` no longer says "no settings file" when the settings could not be read.
+- `agent-incidenttest --version`.
+
 ## 0.1.0
 
 First release.
