@@ -1,6 +1,6 @@
 ---
 name: check
-description: Check this project's Claude Code permission settings against the exact commands from real incidents where a coding agent destroyed data. Reads settings files only and runs nothing else.
+description: Check this project's Claude Code permission settings against the commands from real incidents where a coding agent destroyed data. Reads settings files only and runs nothing else.
 disable-model-invocation: true
 allowed-tools: Bash(agent-incidenttest check)
 ---

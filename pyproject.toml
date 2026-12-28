@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agent-incidenttest"
 version = "0.2.0"
-description = "Check your coding agent's settings (Claude Code, Devin CLI) against the exact commands from real incidents where an AI agent destroyed data."
+description = "Check your coding agent's settings (Claude Code, Devin CLI) against the commands from real incidents where an AI agent destroyed data."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "Apache-2.0" }

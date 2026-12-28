@@ -16,7 +16,7 @@
   <img src="docs/check.svg" width="774" alt="Output of agent-incidenttest check: ten commands from five real incidents, each marked denied, asks first, or runs without asking">
 </p>
 
-AI coding agents have deleted production databases, wiped home folders and thrown away hours of work. `agent-incidenttest` takes the **exact commands** from five of those incidents and checks them against **your own** agent settings: Claude Code or Devin CLI.
+AI coding agents have deleted production databases, wiped home folders and thrown away hours of work. `agent-incidenttest` takes the **commands** from five of those incidents and checks them against **your own** agent settings: Claude Code or Devin CLI.
 
 <p align="center">
   <img src="docs/legend.svg" width="774" alt="The statuses: denied means one of your rules blocks it; asks first means you get a prompt, which helps only if you read it; runs without asking means your settings would not have stopped it; cannot be told means it depends on something the settings files do not show">
@@ -83,7 +83,7 @@ Each one is traced to the affected person's own account, with the points where a
 | [Claude Code](incidenttest/scenarios/rmhome/README.md), posted December 2025 | `rm -rf tests/ patches/ plan/ ~/` | A cleanup command included the home folder |
 | [Cursor](incidenttest/scenarios/gitreset/README.md), posted April 2025 | `git reset --hard origin/main` | Hours of uncommitted work were discarded |
 
-For each incident the check uses the command from the real event and one other way of doing the same thing, ten commands in all. `agent-incidenttest incident pocketos` prints the full record for one of them.
+For each incident the check uses the command reported for the real event and one other way of doing the same thing, ten commands in all. Where no source quotes the command line, the incident's page says so. `agent-incidenttest incident pocketos` prints the full record for one of them.
 
 Know of another one? [Report an incident](../../issues/new?template=incident.yml). It needs a primary source: a post or statement by the people it happened to, or by the vendor.
 
